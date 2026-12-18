@@ -1,0 +1,28 @@
+#sp-town,#btn-town,#pb-register,[data-sp-tab=login],[data-sp-tab=register],#sp-login-tab,#sp-register-tab,#save-cloud,#save-friends,#save-guild,[data-open-guild]{display:none!important}
+#options #opt-tabs{flex-wrap:wrap}
+#options .solo-settings{padding:5px 9px;max-height:48vh;max-height:clamp(90px,calc(100dvh - 252px),470px);overflow:auto;overscroll-behavior:contain;color:inherit}
+#options .solo-line{display:grid;grid-template-columns:minmax(105px,1.1fr) minmax(54px,1fr) 64px 18px;gap:6px;align-items:center;padding:4px 0;border-bottom:1px solid #6784a436;font-size:14px}
+#options .solo-line input{width:100%;min-width:0;box-sizing:border-box;accent-color:#397ac5}
+#options .solo-line input[type=number]{padding:3px;color:#244169;background:white;border:1px solid #98b2cc;border-radius:4px;font:inherit;text-align:center}
+.solo-actions{display:flex;align-items:center;gap:10px;margin:4px 0}
+html[data-private-solo] :is(#lobby-online,#lobby-quick,#lobby-pvp-build,#lobby-town,#lobby-friends,#lobby-chat,#chat-toggle,#party-frame,#btn-pvp-build,#cp-pvp-build,#pause-pvp-build,#friends,#game-friends,#game-guild,#pvp-opening,#sp-login,#sp-register,#sp-account-tabs,#save-cloud,#save-friends,#save-guild,#pb-register,#btn-town,#sp-town,[data-open-guild]){display:none!important}
+#options .solo-line input[type=range]{min-height:26px}
+#options .solo-actions{background:#f3f7fe;padding:4px;border-radius:4px;color:#244169}
+@media(max-width:520px){
+ #options #opt-tabs .tab-btn{flex:1 1 auto;padding:4px;font-size:13px}
+ #options .solo-line{grid-template-columns:minmax(80px,1.1fr) minmax(45px,1fr) 58px 14px;font-size:12px;gap:3px}
+ #options .solo-line input[type=number]{font-size:16px}
+ #options .solo-settings{padding:4px}
+}
+
+#private-cloud {margin:auto;width:min(92vw,490px);max-height:85dvh;background:#f1f6ff;color:#203251;border:2px solid #6483b5;border-radius:12px;padding:0;box-shadow:0 8px 35px #0d23455e;overflow:auto;font-size:15px}
+#private-cloud::backdrop {background:#10254f88}
+#private-cloud .ro-body {padding:14px;display:flex;flex-direction:column;gap:10px;overflow:visible;height:auto;max-height:none}
+#private-cloud p {margin:0;white-space:pre-line;overflow-wrap:anywhere;line-height:1.5}
+#private-cloud [role=status] {font-weight:700;color:#2058a3}
+#private-cloud .privacy,#private-cloud [data-last] {font-size:13px}
+#private-cloud [data-controls],#private-cloud [data-history] {display:flex;flex-wrap:wrap;gap:7px}
+#private-cloud [data-history] button {width:100%;height:auto;white-space:normal;overflow-wrap:anywhere;padding-block:7px}
+#private-cloud [data-close] {align-self:end}
+#save-transfer-actions {flex-wrap:wrap}
+

@@ -1,3 +1,4 @@
+import {createRequire} from "node:module";
 import {execFileSync} from "node:child_process";
 import {cpSync,mkdirSync,statSync,writeFileSync} from "node:fs";
 import {join,relative,resolve,sep} from "node:path";
@@ -8,7 +9,7 @@ const EXCLUDED_DIRECTORY="backup-info";
 
 // Copy the game into the Pages staging folder. The game folder name lives in
 // GAME_DIRECTORY, shared with the content fingerprint, not in pages.yml.
-export function stagePages(destination,{root=process.cwd()}={}){
+export function stagePages(destination,{root=process.cwd(),prepare}={}){
   if(!destination)throw new Error("Missing Pages staging folder");
   const source=join(root,GAME_DIRECTORY);
   if(!statSync(source).isDirectory())throw new Error(`Missing game folder ${GAME_DIRECTORY}`);
@@ -22,6 +23,7 @@ export function stagePages(destination,{root=process.cwd()}={}){
       return inside!==EXCLUDED_DIRECTORY && !inside.startsWith(`${EXCLUDED_DIRECTORY}${sep}`);
     },
   });
+  prepare?.(destination);
   // sw.js in git keeps placeholders; its cache versions come from the files actually published.
   writeFileSync(join(destination,"sw.js"),renderWorker(destination));
   return destination;
@@ -34,7 +36,8 @@ export function renderWorker(gameRoot){
 
 if(process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)){
   try{
-    const destination=stagePages(process.argv[2]??join(process.env.RUNNER_TEMP??".","pages"));
+    const prepare=createRequire(import.meta.url)(join(process.cwd(),GAME_DIRECTORY,"extensions/solo/prepare.cjs"));
+    const destination=stagePages(process.argv[2]??join(process.env.RUNNER_TEMP??".","pages"),{prepare});
     console.log(`Staged ${GAME_DIRECTORY} in ${destination}.`);
   }catch(error){console.error(error.message);process.exitCode=1;}
 }

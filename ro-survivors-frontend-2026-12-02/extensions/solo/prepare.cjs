@@ -1,0 +1,112 @@
+// Applied only to the Pages copy before precache.py hashes it.
+const fs = require("node:fs");
+const {execFileSync}=require("node:child_process");
+const {join} = require("node:path");
+module.exports = function prepare(root) {
+const read = file => fs.readFileSync(join(root,file),"utf8").replaceAll("\r\n","\n");
+const save = (file,data) => fs.writeFileSync(join(root,file),data);
+const html = read("index.html");
+const main = html.match(/src="\.\/(build\/main-[\w-]+\.js)"/)?.[1];
+if (!main || !html.includes('data-game-mode="standalone"')) throw Error("Missing standalone entry");
+let m = read(main);
+function sub(a,b) {
+  if (m.split(a).length !== 2) throw Error("Solo Pages: upstream changed near "+a.slice(0,90));
+  m=m.replace(a,()=>b);
+}
+function section(from,to,replacement) {
+  const start=m.indexOf(from),end=m.indexOf(to,start+from.length);
+  if(start<0||end<0||end-start>13000)throw Error("Unexpected solo section: "+from);
+  sub(m.slice(start,end),replacement);
+}
+sub('const G7=[','const G7=[{id:"solo",label:"倍率"},');
+sub('LA={sound:', 'LA={solo:[],sound:');
+sub('if(ki==="sound")a.innerHTML','if(ki==="solo")showRates(a);else if(ki==="sound")a.innerHTML');
+sub('W.recomputeStats();\n    if (glastExpedition','W.recomputeStats();\n    enableSolo(W,n,i,showGlastStory||showBiolabStory);\n    if (glastExpedition');
+sub('const s=t*this.baseMult*eb(this.level,e);this.base+=s','const raw=t*this.baseMult*eb(this.level,e),s=raw*soloRate(this,"base");this.base+=s');
+sub('o=s*NL*this.jobMult*(n<0?1:this.jobDecay**(n+1))','o=raw*NL*this.jobMult*(n<0?1:this.jobDecay**(n+1))*soloRate(this,"job")');
+sub('gainExp(e){this.exp+=e*','gainExp(e){this.exp+=e*soloRate(this,"run")*');
+sub('case"zeny":this.zeny+=e.value','case"zeny":this.zeny+=soloRate(this,"zeny")===1?e.value:Math.round(e.value*soloRate(this,"zeny"))');
+sub('o&&ge()<u&&(this.difficulty.easy','o&&ge()<u*soloRate(this,"card")&&(this.difficulty.easy');
+sub('ge()<un(!!e.def.boss)*c&&','ge()<un(!!e.def.boss)*c*soloRate(this,"egg")&&');
+sub('if (ge() < bossChance)', 'if (ge() < bossChance * soloRate(this,"boss"))');
+sub('ry(id, rate, false) * multiplier * 2)', 'ry(id, rate, false) * multiplier * 2 * soloRate(this,"gear"))');
+sub('for(let tier=0;tier<dropFloor;tier++)w[tier]=0;', 'for(let tier=0;tier<dropFloor;tier++)w[tier]=0;\n  w[5]*=soloRate(this,"relic");');
+
+// Keep the original offline nest script and resume path. No event ticket,
+// shared HP, score submissions or last-hit rewards.
+sub("if(offline)installPartyInvitationHint();","");
+sub("installPartyPickerTaps();","");
+sub("function jc(town=false){town=town===true;", "function jc(town=false){town=false;");
+sub("async function enterStandaloneSouthGate(characterId, onBack, options = {}) {",
+    "async function enterStandaloneSouthGate(characterId, onBack, options = {}) { return onBack?.();");
+sub("function launchGuildWar({session,build,create,quit,active,takeParty}) {",
+    "function launchGuildWar({session,build,create,quit,active,takeParty}) { return;");
+sub("const online=!!getParty;", "const online=false;");
+sub("const nestPid=online?worldBossPlayerId():null;", "");
+section("  const checking=S(\"Consultando…", "  const nestCard=", '  const gateOnly="單人挑戰";\n');
+section("  let refreshTimer,requestId=0;", "  const detail=g(\"sd-detail\"),", `
+  const cancelNest=()=>{};
+  const showAntNest=()=>{
+    const nest=pt[ANT_NEST_STAGE];
+    const panel=g("sd-detail");
+    panel.innerHTML='<div class="stg-banner" style="--art:url('+menuBanner("ant_hell")+')"><span class="stg-banner-state"></span><div class="stg-banner-text"><b>'+antTitle+'</b><small>蟻后 Maya</small></div></div>'+
+      sec("挑戰規則","<p>守住蟻群的攻勢，迎戰蟻后。蟻后預計在第 "+Math.round(nest.bosses[0].t/60)+" 分鐘現身。可使用自訂倍率，進度只保存在此瀏覽器。</p>")+
+      sec(d("Jefes"),'<div class="stg-bosses">'+nest.bosses.map(boss).join("")+'</div>');
+    goButton.textContent="出發";
+    setNestState("單人挑戰",true);
+  };
+`);
+section("  const say=html=>qe(antTitle,", "  const card=()=>g(\"sd-list\")", `
+  goButton.onclick=()=>{
+    if(goButton.disabled)return;
+    disarmWorldBossRun();close();
+    if(chosen===ANT_NEST_STAGE)return go(a,ANT_NEST_STAGE);
+    OT({...Nr(),bank});go(a,Ou);
+  };
+`);
+sub("const worldRun=e===ANT_NEST_STAGE&&!t&&worldBossRunArmed();","const worldRun=e===ANT_NEST_STAGE&&!t;");
+sub("async function YV(a,e,t=Nr(),s=\"prontera\",n=null,o=1,i=null,r=null,l=null){",
+    "async function YV(a,e,t=Nr(),s=\"prontera\",n=null,o=1,i=null,r=null,l=null){if(n)return;");
+save(main,'import {enableSolo,soloRate,showRates} from "../extensions/solo/rates.js";\n'+m);
+m=read("save-transfer.js");
+sub('import {installCloudSave} from "./cloud-save.js";','');
+section("  void installCloudSave({","  const codeActions =", `  const importedKey="private-solo.import-pending";
+  window.addEventListener("ro-local-save-replaced",()=>localStorage.setItem(importedKey,"1"));
+  mountPrivateCloud({
+    read:()=>makeSave(readProgress(localStorage)).data,
+    validate:data=>checkedSave(JSON.stringify({format,version,exportedAt:new Date().toISOString(),data})),
+    safe:()=>isSelecting()&&canRestore(),
+    writing:()=>writing,
+    checkpoint: checkpointRun,
+    snapshot:()=>snapshot(readProgress(localStorage),"restore"),
+    replace:data=>replaceProgress(localStorage,readProgress(localStorage),data),
+    refresh,
+    imported:()=>!!localStorage.getItem(importedKey),
+    clearImport:()=>localStorage.removeItem(importedKey)
+  });
+`);
+save("save-transfer.js",'import {mountPrivateCloud} from "./extensions/solo/private-cloud.js";\n'+m);
+const cfg=JSON.parse(read("extensions/solo/firebase-config.json"));
+let connections="",frames="'none'";
+if(Object.keys(cfg).length){
+  if(!["projectId","apiKey","authDomain","appId","databaseURL"].every(k=>typeof cfg[k]==="string"&&cfg[k])||
+     !/^[a-z0-9-]+$/.test(cfg.projectId)||cfg.authDomain!==cfg.projectId+".firebaseapp.com"||
+     !/^https:\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)?\.(?:firebaseio\.com|firebasedatabase\.app)$/.test(cfg.databaseURL)||
+     Object.keys(cfg).some(k=>!["apiKey","appId","projectId","authDomain","databaseURL","messagingSenderId","storageBucket","measurementId"].includes(k)))
+    throw Error("Check public Firebase Web configuration");
+  frames="https://"+cfg.authDomain;
+  connections=[frames,cfg.databaseURL,"https://www.gstatic.com","https://identitytoolkit.googleapis.com","https://securetoken.googleapis.com","https://apis.google.com","https://accounts.google.com"].join(" ");
+}
+save("extensions/local.js","export const localExtensions = [];\n");
+for(const name of ["cloud-save","standalone-party","standalone-town"])save(name+"-config.json",'{"enabled":false}\n');
+m=html.replace(/.*(?:fonts\.g|modulepreload.*href="\.\/cloud-save\.js").*\n/g,"");
+sub("<html ","<html data-private-solo ");
+sub("<head>",`<head>
+    <meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data: ${connections}; frame-src ${frames}; form-action 'none'; worker-src 'self' blob:">
+    <link rel="stylesheet" href="./extensions/solo/solo.css">`);
+save("index.html",m);
+// Refuse publication on broken module syntax.
+for(const file of [main,"save-transfer.js","extensions/solo/rates.js","extensions/solo/sync-core.js","extensions/solo/private-cloud.js"])
+  execFileSync(process.execPath,["--check",join(root,file)]);
+execFileSync(process.execPath,[join(root,"extensions/solo/verify.mjs")],{stdio:"inherit"});
+};
