@@ -19,6 +19,23 @@ function section(from,to,replacement) {
   sub(m.slice(start,end),replacement);
 }
 sub('const G7=[','const G7=[{id:"solo",label:"倍率"},');
+// Apply the floor only to an existing local roster. A blank device must still
+// look empty to cloud sync. Reads by themselves never trigger a new revision.
+sub('function Pt(){var t;const a=Lw(xa(Ir));',
+    `function soloKafra(value){
+  if(value>=1000000||!isStandaloneGame()||xa(Ir)!==Ir||!Tn().length)return value;
+  return 1000000;
+}
+function Pt(){var t;const a=Lw(xa(Ir));`);
+sub('kafra:a.kafra??0,materials:a.materials','kafra:soloKafra(a.kafra??0),materials:a.materials');
+sub('return jw(xa(Ir),e),sd(Tn()),e}', 'return jw(xa(Ir),e),sd(Tn()),e.kafra=soloKafra(e.kafra),e}');
+// Revive and tower reset compare the passed object to the saved balance.
+sub('function Yo(a){KI(a.inventory),jw(xa(Ir),a)',
+    'function Yo(a){a.kafra=soloKafra(a.kafra);KI(a.inventory),jw(xa(Ir),a)');
+// Spendable feat points are derived. Keep actual achievements and ranks intact.
+sub('function kb(a){return iC(a)-jI(a)}',
+    'function kb(a){const left=iC(a)-jI(a);return isStandaloneGame()?Math.max(100,left):left}');
+sub('<small>/ ${iC(f)}</small>', '<small>${isStandaloneGame()?"（自動補充至 100）":" / "+iC(f)}</small>');
 sub('LA={sound:', 'LA={solo:[],sound:');
 sub('if(ki==="sound")a.innerHTML','if(ki==="solo")showRates(a);else if(ki==="sound")a.innerHTML');
 sub('W.recomputeStats();\n    if (glastExpedition','W.recomputeStats();\n    enableSolo(W,n,i,showGlastStory||showBiolabStory);\n    if (glastExpedition');
@@ -31,6 +48,17 @@ sub('ge()<un(!!e.def.boss)*c&&','ge()<un(!!e.def.boss)*c*soloRate(this,"egg")&&'
 sub('if (ge() < bossChance)', 'if (ge() < bossChance * soloRate(this,"boss"))');
 sub('ry(id, rate, false) * multiplier * 2)', 'ry(id, rate, false) * multiplier * 2 * soloRate(this,"gear"))');
 sub('for(let tier=0;tier<dropFloor;tier++)w[tier]=0;', 'for(let tier=0;tier<dropFloor;tier++)w[tier]=0;\n  w[5]*=soloRate(this,"relic");');
+
+// Use magnet speed at any distance. Leave paid chests on their original path.
+sub('if(i.kind==="drop"){this.updateDrop(i,r,l,c,s,e);',
+    'if(!t.dead&&!this.coop&&i.kind!=="chest"){i.magnet=true;i.vacuum=true;}if(i.kind==="drop"){this.updateDrop(i,r,l,c,s,e);');
+
+// Filter only newly rolled loot. Never filter loaded saves or reroll low tiers.
+sub('this.dropPickup("loot", enemy.x', 'if(quality>=3)this.dropPickup("loot", enemy.x');
+sub('const quality=jk(roll(6),GS,minimumQuality,discovery/1e3,easy);',
+    'const quality=jk(roll(6),GS,minimumQuality,discovery/1e3,easy);if(quality<3)return;');
+sub('game.dropPickup("loot",boss.x+(ge()-.5)*70,boss.y+50+ge()*20,0,item,game.rollT3GearQuality(Fr),"maya");',
+    'const x=boss.x+(ge()-.5)*70,y=boss.y+50+ge()*20,quality=game.rollT3GearQuality(Fr);if(quality<3)return;game.dropPickup("loot",x,y,0,item,quality,"maya");');
 
 // Keep the original offline nest script and resume path. No event ticket,
 // shared HP, score submissions or last-hit rewards.
