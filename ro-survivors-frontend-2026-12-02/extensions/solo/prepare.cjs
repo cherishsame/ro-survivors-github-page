@@ -70,6 +70,11 @@ sub('if (ge() < bossChance)', 'if (ge() < bossChance * soloRate(this,"boss"))');
 sub('ry(id, rate, false) * multiplier * 2)', 'ry(id, rate, false) * multiplier * 2 * soloRate(this,"gear"))');
 sub('for(let tier=0;tier<dropFloor;tier++)w[tier]=0;', 'for(let tier=0;tier<dropFloor;tier++)w[tier]=0;\n  w[5]*=soloRate(this,"relic");');
 
+// Bosses bypass dropMonsterPickups. Keep one roll for regular and elite mobs.
+sub('ge()<(e.elite?m7:p7)&&this.dropPickup("magnet",e.x+6,e.y-12,0)',
+    'ge()<(this.coop?(e.elite?m7:p7):(e.elite?1:0.01))&&this.dropPickup("magnet",e.x+6,e.y-12,0)');
+sub('if(e.def.boss){this.bossKills++,this.rareBossDown(e),',
+    'if(e.def.boss){if(!this.coop)this.dropPickup("magnet",e.x+6,e.y-12,0);this.bossKills++,this.rareBossDown(e),');
 // Use magnet speed at any distance. Leave paid chests on their original path.
 sub('if(i.kind==="drop"){this.updateDrop(i,r,l,c,s,e);',
     'if(!t.dead&&!this.coop&&i.kind!=="chest"){i.magnet=true;i.vacuum=true;}if(i.kind==="drop"){this.updateDrop(i,r,l,c,s,e);');
