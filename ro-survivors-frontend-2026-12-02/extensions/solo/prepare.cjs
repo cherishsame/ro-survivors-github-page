@@ -19,6 +19,27 @@ function section(from,to,replacement) {
   sub(m.slice(start,end),replacement);
 }
 sub('const G7=[','const G7=[{id:"solo",label:"倍率"},');
+// The normal budget is derived, not saved. Keep actual costs for reset,
+// level-up rewards and random allocation. DI still clamps each stat on load.
+sub('function LG(a,e){', `function soloStatLeft(level,stats){
+  const left=_r(level,stats);
+  return isStandaloneGame()?Math.max(100,left):left;
+}
+function soloCanRaise(level,stats,key){
+  return isStandaloneGame()?stats[key]<ul&&soloStatLeft(level,stats)>=lw(stats[key]):bu(level,stats,key);
+}
+function LG(a,e){`);
+for(const [before,after] of [
+  ['B=_r(1,h);Ve("cc-stat-left")','B=soloStatLeft(1,h);Ve("cc-stat-left")'],
+  ['bu(1,h,z)?','soloCanRaise(1,h,z)?'],
+  ['bu(1,h,Y):','soloCanRaise(1,h,Y):'],
+  ['const de=_r(t.level,t.stats);','const de=soloStatLeft(t.level,t.stats);'],
+  ['X=_r(t.level,t.stats);Se("cp-prim-left")','X=soloStatLeft(t.level,t.stats);Se("cp-prim-left")'],
+  ['bu(t.level,t.stats,I)','soloCanRaise(t.level,t.stats,I)'],
+  ['bu(t.level,t.stats,de)','soloCanRaise(t.level,t.stats,de)'],
+  ['_r(e.level,e.stats)<0&&(e.stats=zi())','soloStatLeft(e.level,e.stats)<0&&(e.stats=zi())'],
+  ['&&_r(a.level,s)>=0?a.stats=s','&&soloStatLeft(a.level,s)>=0?a.stats=s']
+])sub(before,after);
 // Apply the floor only to an existing local roster. A blank device must still
 // look empty to cloud sync. Reads by themselves never trigger a new revision.
 sub('function Pt(){var t;const a=Lw(xa(Ir));',
