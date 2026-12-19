@@ -314,6 +314,9 @@ export function openWorkshop(g,hero,refresh){
             requireValue(Number.isFinite(next),"試穿數值異常，請調整設定");
             if(next!==old)stats.append(el("span",next>old?"up":"down",label+" "+old+" → "+next));
           }
+          const [reachBefore,reachAfter]=pair.map(s=>Math.round((s.reachMult-1)*10000)/100);
+          requireValue(Number.isFinite(reachAfter),"近戰攻擊範圍異常，請調整設定");
+          if(reachAfter!==reachBefore)stats.append(el("span",reachAfter>reachBefore?"up":"down","近戰攻擊範圍 "+reachBefore+"% → "+reachAfter+"%"));
           if(stats.children.length)preview.append(el("div","f-bar","試穿比較 · "+hero.name),stats);
         }
       }else if(type==="卡片"){

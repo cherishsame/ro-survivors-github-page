@@ -103,7 +103,9 @@ sub("async function enterStandaloneSouthGate(characterId, onBack, options = {}) 
 sub("function launchGuildWar({session,build,create,quit,active,takeParty}) {",
     "function launchGuildWar({session,build,create,quit,active,takeParty}) { return;");
 sub("const online=!!getParty;", "const online=false;");
-sub("const nestPid=online?worldBossPlayerId():null;", "");
+sub(m.includes("const nestPid=online?worldBossPlayerId(ds):null;")
+  ? "const nestPid=online?worldBossPlayerId(ds):null;"
+  : "const nestPid=online?worldBossPlayerId():null;", "");
 section("  const checking=S(\"Consultando…", "  const nestCard=", '  const gateOnly="單人挑戰";\n');
 section("  let refreshTimer,requestId=0;", "  const detail=g(\"sd-detail\"),", `
   const cancelNest=()=>{};

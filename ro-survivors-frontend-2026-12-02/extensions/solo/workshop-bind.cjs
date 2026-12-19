@@ -3,9 +3,10 @@ module.exports = ({read,save,sub,main,source}) => {
   const db = source.match(/from"\.\/(soul_linker-[\w-]+\.js)"/)?.[1];
   if (!db) throw Error("Workshop: game database missing");
   const shared=read("build/"+db);
-  for (const anchor of ["Object.keys(Nu)","k1[d].base","Xo.damaging(","function WX(t,e=0)","function YJ(t)","function WJ(t,e=1"])
+  for (const anchor of ["Ed=Ka((t,e)=>t.reachMult+=e,t=>et(\"reach\",t))","e.stat in k1","Object.keys(Nu)","k1[d].base","Xo.damaging(","function WX(t,e=0)","function YJ(t)","function WJ(t,e=1"])
     if(!shared.includes(anchor)) throw Error("Workshop database changed: "+anchor);
-  save("build/"+db, shared+'\nexport { Nu as forgePrimary, k1 as forgeSecondary };\nexport function forgeSkills(){return Xo.damaging([...tm,...sc].map(job=>job.id)).map(id=>({id,name:Xo.name(id)}))}\n');
+  // Native equipment and save validation look up k1 by key. Keep reach out of random rolls.
+  save("build/"+db, shared+'\nif(!Object.hasOwn(k1,"reach"))Object.defineProperty(k1,"reach",{value:{bonus:Ed,base:.01},enumerable:false});\nexport { Nu as forgePrimary };\nexport const forgeSecondary={...k1,reach:k1.reach};\nexport function forgeSkills(){return Xo.damaging([...tm,...sc].map(job=>job.id)).map(id=>({id,name:Xo.name(id)}))}\n');
   const recipes=read("standalone-skill-jewels.js"), anchor="lookup: what => recipes.get(what),";
   if(recipes.split(anchor).length!==2)throw Error("Workshop: jewel recipes changed");
   save("standalone-skill-jewels.js",recipes.replace(anchor,anchor+"\n    allRecipes: () => [...recipes.values()],"));

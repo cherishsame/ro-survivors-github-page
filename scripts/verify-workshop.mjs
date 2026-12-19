@@ -73,6 +73,13 @@ async function smoke(token){
     change(q("#f-refine"),g.maxRefine,"input");
     q("#f-options .f-bar button").click();
     change(q(".f-mods input"),37,"input");
+    q("#f-options .f-bar button").click();
+    const reach=q('[aria-label="詞綴 2"]');
+    const opt=[...reach.options].find(o=>o.textContent==="近戰攻擊範圍");
+    check(opt,"missing melee reach option");
+    change(reach,opt.value);
+    change(q('[aria-label="詞綴數值 2"]'),50,"input");
+    check(q(".f-compare")?.textContent.includes("近戰攻擊範圍"),"reach preview");
     const card=q('[aria-label="卡槽 1"]'),gem=q('[aria-label="寶石槽 1"]');
     change(card,card.options[1].value);change(gem,gem.options[1].value);
     check(!q("#f-create").disabled,"preview or schema");
@@ -82,6 +89,10 @@ async function smoke(token){
     check(piece.itemId===target.id&&piece.affixes[0].value===37&&piece.cards[0]&&piece.jewels[0],"inventory");
     check(X5(user,piece.uid),"equip");
     const after=K5(user),mods=piece.affixes;
+    check(mods[1].stat==="reach"&&mods[1].value===0.5,"reach percentage");
+    piece.affixes=mods.slice(0,1);
+    const withoutReach=K5(user);
+    check(after.reachMult>withoutReach.reachMult&&after.areaMult===withoutReach.areaMult,"melee reach isolation");
     piece.affixes=[];
     check(after.str>K5(user).str&&Number.isFinite(before.maxHp),"affix not applied");
     piece.affixes=mods;
