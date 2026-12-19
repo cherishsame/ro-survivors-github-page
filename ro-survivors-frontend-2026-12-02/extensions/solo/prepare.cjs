@@ -18,6 +18,13 @@ function section(from,to,replacement) {
   if(start<0||end<0||end-start>13000)throw Error("Unexpected solo section: "+from);
   sub(m.slice(start,end),replacement);
 }
+// Keep the expedition picker, saved difficulty and in-battle cycle in sync.
+const paces = JSON.stringify([1,2,3,4,5]);
+sub("const hh=[1,2,3];","const hh="+paces+";");
+const controls = "standalone-battle-controls.js";
+const battle = read(controls), speedList = "const SPEEDS = [1, 2, 3];";
+if(battle.split(speedList).length!==2)throw Error("Solo Pages: battle speeds changed");
+save(controls,battle.replace(speedList,"const SPEEDS = "+paces+";"));
 sub('const G7=[','const G7=[{id:"solo",label:"倍率"},');
 // The normal budget is derived, not saved. Keep actual costs for reset,
 // level-up rewards and random allocation. DI still clamps each stat on load.

@@ -36,3 +36,9 @@ for(let i=1;i<=9;i++){
 assert.deepEqual(state.items.map(v=>v.rev),[9,8,7,6,5,4]);
 await assert.rejects(decode({...state.items[0],hash:"invalid"},v=>v));
 console.log("Solo Pages checks passed.");
+
+const {nextBattleSpeed}=await import("../../standalone-battle-controls.js");
+assert.deepEqual([1,2,3,4,5].map(nextBattleSpeed),[2,3,4,5,1]);
+const speedSource=read("../../"+page.match(/src="\.\/(build\/main-[\w-]+\.js)"/)[1]);
+for(const pattern of ["const hh=[1,2,3,4,5];","hh.map(B=>","hh.includes(Number(t.pace))","qc = hh.includes(speed)","W.advance(u.deltaMS/1e3,qc)"])
+  assert(speedSource.includes(pattern),"Check solo expedition speed: "+pattern);

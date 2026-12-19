@@ -26,3 +26,5 @@ html[data-private-solo] :is(#lobby-online,#lobby-quick,#lobby-pvp-build,#lobby-t
 #private-cloud [data-close] {align-self:end}
 #save-transfer-actions {flex-wrap:wrap}
 
+
+#npc-text .diff-bank:has([data-speed]), #npc-text .diff-bank .seg:has([data-speed]) {flex-wrap:wrap}
