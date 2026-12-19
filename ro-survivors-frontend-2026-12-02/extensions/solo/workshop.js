@@ -80,7 +80,7 @@ function affixOptions(g){
     const value=g.secondary[stat]?.base??(stat===g.basic ? 0.1 : 1);
     const label=g.effects([{stat,value}])[0].text(1);
     const percent=label.includes("%");
-    effects.push({stat,label:label.replace(/\+?[\d.,]+%?\s*/,"").trim()||stat,percent,initial:percent?value*100:value});
+    effects.push({stat,label:stat==="reach"?"近戰攻擊範圍":label.replace(/\+?[\d.,]+%?\s*/,"").trim()||stat,percent,initial:percent?value*100:value});
   }
   for(const skill of g.skills())if(skill.id&&skill.id!==g.basic)
     effects.push({stat:"skill",skill:skill.id,label:"技能傷害 · "+skill.name,percent:true,initial:10});
