@@ -128,11 +128,33 @@ section("  const say=html=>qe(antTitle,", "  const card=()=>g(\"sd-list\")", `
 sub("const worldRun=e===ANT_NEST_STAGE&&!t&&worldBossRunArmed();","const worldRun=e===ANT_NEST_STAGE&&!t;");
 sub("async function YV(a,e,t=Nr(),s=\"prontera\",n=null,o=1,i=null,r=null,l=null){",
     "async function YV(a,e,t=Nr(),s=\"prontera\",n=null,o=1,i=null,r=null,l=null){if(n)return;");
-save(main,'import {enableSolo,soloRate,showRates} from "../extensions/solo/rates.js";\n'+m);
+const bridge=require("./workshop-bind.cjs")({read,save,sub,main,source:m});
+save(main,bridge+'import {enableSolo,soloRate,showRates} from "../extensions/solo/rates.js";\n'+m);
+const rates=read("extensions/solo/rates.js");
+if(rates.split("enabled.add(game.charExp);").length!==2)throw Error("Workshop: solo mode guard changed");
+save("extensions/solo/rates.js",rates.replace("enabled.add(game.charExp);","enabled.add(game.charExp);return true;"));
 m=read("save-transfer.js");
-sub('import {installCloudSave} from "./cloud-save.js";','');
+sub('import {installCloudSave} from "./cloud-save.js";','import {configureWorkshop} from "./extensions/solo/workshop.js";');
 section("  void installCloudSave({","  const codeActions =", `  const importedKey="private-solo.import-pending";
   window.addEventListener("ro-local-save-replaced",()=>localStorage.setItem(importedKey,"1"));
+  configureWorkshop(async (next,commit)=>{
+    if(writing||!isSelecting()||!canRestore())throw Error("目前無法寫入，請返回選角畫面。");
+    writing=true;
+    try{
+      const before=readProgress(localStorage), record=snapshot(before,"manual");
+      if(record.damaged)throw Error("存檔驗證失敗，已停止創造。");
+      const candidate=makeSave(before);
+      Object.assign(candidate.data,next);
+      try{checkedSave(JSON.stringify(candidate))}
+      catch{throw Error("存檔格式或容量超出限制，未新增道具。")}
+      try{await saveHistory(record)}catch{throw Error("無法建立本機備份，請檢查儲存空間。")}
+      const now=readProgress(localStorage);
+      if(!isSelecting()||!canRestore()||before.size!==now.size||[...before].some(([k,v])=>now.get(k)!==v))
+        throw Error("存檔已變更，請重新開啟工坊。");
+      commit();
+      window.dispatchEvent(new Event("solo-sync"));
+    }finally{writing=false}
+  });
   mountPrivateCloud({
     read:()=>makeSave(readProgress(localStorage)).data,
     validate:data=>checkedSave(JSON.stringify({format,version,exportedAt:new Date().toISOString(),data})),
@@ -162,12 +184,17 @@ save("extensions/local.js","export const localExtensions = [];\n");
 for(const name of ["cloud-save","standalone-party","standalone-town"])save(name+"-config.json",'{"enabled":false}\n');
 m=html.replace(/.*(?:fonts\.g|modulepreload.*href="\.\/cloud-save\.js").*\n/g,"");
 sub("<html ","<html data-private-solo ");
+sub('<div id="save-code-actions"', '<button class="ro-btn small" id="solo-forge" disabled type="button">道具創造</button><div id="save-code-actions"');
+sub("</head>",'<link rel="stylesheet" href="./extensions/solo/workshop.css"></head>');
 sub("<head>",`<head>
     <meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data: ${connections}; frame-src ${frames}; form-action 'none'; worker-src 'self' blob:">
     <link rel="stylesheet" href="./extensions/solo/solo.css">`);
 save("index.html",m);
 // Refuse publication on broken module syntax.
-for(const file of [main,"save-transfer.js","extensions/solo/rates.js","extensions/solo/sync-core.js","extensions/solo/private-cloud.js"])
+for(const file of [main,"save-transfer.js","extensions/solo/rates.js","extensions/solo/sync-core.js","extensions/solo/private-cloud.js","extensions/solo/workshop.js","standalone-skill-jewels.js"])
   execFileSync(process.execPath,["--check",join(root,file)]);
 execFileSync(process.execPath,[join(root,"extensions/solo/verify.mjs")],{stdio:"inherit"});
+if(process.env.GITHUB_ACTIONS==="true"||process.env.RO_TEST_WORKSHOP==="1"){
+  execFileSync(process.execPath,[join(process.cwd(),"scripts/verify-workshop.mjs"),root],{stdio:"inherit",timeout:150000});
+}
 };
