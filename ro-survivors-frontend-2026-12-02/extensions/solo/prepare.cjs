@@ -80,11 +80,18 @@ sub('if(i.kind==="drop"){this.updateDrop(i,r,l,c,s,e);',
     'if(!t.dead&&!this.coop&&i.kind!=="chest"){i.magnet=true;i.vacuum=true;}if(i.kind==="drop"){this.updateDrop(i,r,l,c,s,e);');
 
 // Filter only newly rolled loot. Never filter loaded saves or reroll low tiers.
-sub('this.dropPickup("loot", enemy.x', 'if(quality>=3)this.dropPickup("loot", enemy.x');
+sub('this.dropPickup("loot", enemy.x', 'if(quality>=4)this.dropPickup("loot", enemy.x');
 sub('const quality=jk(roll(6),GS,minimumQuality,discovery/1e3,easy);',
-    'const quality=jk(roll(6),GS,minimumQuality,discovery/1e3,easy);if(quality<3)return;');
+    'const quality=jk(roll(6),GS,minimumQuality,discovery/1e3,easy);if(quality<4)return;');
 sub('game.dropPickup("loot",boss.x+(ge()-.5)*70,boss.y+50+ge()*20,0,item,game.rollT3GearQuality(Fr),"maya");',
-    'const x=boss.x+(ge()-.5)*70,y=boss.y+50+ge()*20,quality=game.rollT3GearQuality(Fr);if(quality<3)return;game.dropPickup("loot",x,y,0,item,quality,"maya");');
+    'const x=boss.x+(ge()-.5)*70,y=boss.y+50+ge()*20,quality=game.rollT3GearQuality(Fr);if(quality<4)return;game.dropPickup("loot",x,y,0,item,quality,"maya");');
+sub('const gear=(id,quality)=>game.collect({kind:"loot",ref:id,quality,src:"maya"}',
+    'const gear=(id,quality)=>quality>=4&&game.collect({kind:"loot",ref:id,quality,src:"maya"}');
+
+// Limit only loose stacks touched by a run reward, including resumed runs.
+// Never trim cards on load, purchase, unsocket, import or cloud restore.
+sub('for(const c of e.cards)a.cards[c]=(a.cards[c]??0)+1;',
+    'for(const c of e.cards)a.cards[c]=Math.min(10,(a.cards[c]??0)+1);');
 
 // Keep the original offline nest script and resume path. No event ticket,
 // shared HP, score submissions or last-hit rewards.
