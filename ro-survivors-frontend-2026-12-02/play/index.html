@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-Hant"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://api.github.com https://raw.githubusercontent.com https://*.trycloudflare.com; base-uri 'none'; form-action 'none'">
+<title>RO Survivors｜好友入口</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100dvh;display:grid;place-items:center;background:radial-gradient(ellipse at top,#749fcc,#173555);font:16px/1.6 system-ui;color:#1c395b;padding:18px}main{width:min(100%,400px);background:#f5f9ff;border:2px solid white;border-radius:12px;box-shadow:0 15px 45px #11245366;overflow:hidden}
+h1{font-size:18px;margin:0;background:linear-gradient(#659dd5,#2d62a4);color:white;padding:10px 18px}section{padding:22px}h2{margin:0;font-size:22px}p{margin:8px 0 20px}small{display:block;color:#455f7e;font-size:14px;margin-top:18px}button{color:white;background:#2864a3;border:1px solid #245990;border-radius:6px;font:inherit;width:100%;padding:9px;cursor:pointer}button:disabled{opacity:.6;cursor:wait}
+</style></head><body>
+<main><h1>RO Survivors　好友入口</h1><section>
+<h2>噴泉廣場</h2><p id="status" role="status">正在確認主機是否在線…</p>
+<button id="retry" disabled>重新連線</button>
+<small>請收藏這一頁。主機啟動後，這裡會自動帶你前往登入頁。第一次加入需要房主提供指定帳號和邀請碼。</small>
+</section></main>
+<script>
+const statusBox=document.querySelector("#status"),button=document.querySelector("#retry");
+const pub={kty:"EC",x:"iKqkkceWsdXowqsGJCySsTXl5AVagCnXKM4HE23VaA0",y:"-l20LXam1O1TkML7X2jQOnsc3NoSLbkScOLAGU-PTgg",crv:"P-256"};
+const repo="cherishsame/ro-survivors-github-page";
+async function read(url){
+ const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),8500);
+ try{
+   const res=await fetch(url,{signal:abort.signal,cache:"no-store",credentials:"omit",redirect:"error"});
+   if(!res.ok)throw Error("offline");
+   return await res.text()
+ }finally{clearTimeout(timer)}
+}
+async function join(){
+ button.disabled=true;statusBox.textContent="正在確認主機是否在線…";
+ const suffix=Date.now();
+ try{
+   const key=await crypto.subtle.importKey("jwk",pub,{name:"ECDSA",namedCurve:"P-256"},false,["verify"]);
+   const tried=new Set();
+   for(const url of ["https://api.github.com/repos/"+repo+"/contents/address.json?ref=ro-live&t="+suffix,"https://raw.githubusercontent.com/"+repo+"/ro-live/address.json?t="+suffix]){
+     try{
+       const row=JSON.parse(await read(url));
+       const target=(row.content?JSON.parse(atob(row.content)):row).origin;
+       if(typeof target!=="string"||!/^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(target)||tried.has(target))continue;
+       tried.add(target);
+       const q=Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,"0")).join("");
+       const sig=Uint8Array.from(atob(await read(target+"/friend-status?q="+q)),c=>c.charCodeAt(0));
+       if(!await crypto.subtle.verify({name:"ECDSA",hash:"SHA-256"},key,sig,new TextEncoder().encode(target+"|"+q)))continue;
+       statusBox.textContent="主機已連線，正在前往登入頁…";
+       location.replace(target+"/");return;
+     }catch{}
+   }
+   statusBox.textContent="暫時連不上主機。請確認房主已開機並執行 Start，稍候再試。";
+ }catch{statusBox.textContent="無法驗證主機，請使用新版瀏覽器開啟這個 HTTPS 網址。"}
+ button.disabled=false
+}
+button.onclick=join;join();
+</script></body></html>
